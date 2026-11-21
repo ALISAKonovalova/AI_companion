@@ -10,6 +10,9 @@ class AppTheme {
     129,
   );
 
+  static const Color sidebarColor = Color(
+    0xFFCDCDCD,
+  ); //для боковой панели
   // Главный цвет приложения
   static const Color primaryColor = Color.fromARGB(255, 113, 53, 217);
 
