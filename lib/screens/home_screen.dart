@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/app_drawer.dart';
+import 'create_character_screen.dart';
 import '../services/auth_service.dart';
+
+import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,14 +29,24 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  // Функция создания персонажа (пока заглушка)
-  void _createCharacter() {
-    Navigator.pop(context); // Закрываем панель
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Скоро здесь будет создание персонажа!'),
+  // Функция создания персонажа
+  void _createCharacter() async {
+    Navigator.pop(context); // Закрываем боковую панель
+
+    // Открываем новый экран и ЖДЕМ, пока он вернет данные
+    final newChar = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const CreateCharacterScreen(),
       ),
     );
+
+    // Если данные вернулись (пользователь нажал "Сохранить")
+    if (newChar != null) {
+      setState(() {
+        _characters.add(Map<String, String>.from(newChar));
+      });
+    }
   }
 
   @override
