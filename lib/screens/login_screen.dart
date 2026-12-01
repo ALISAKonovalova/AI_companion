@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/custom_button.dart';
+import 'home_screen.dart';
+import '../auth_memory.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -12,8 +13,10 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _emailController =
+      TextEditingController();
+  final TextEditingController _passwordController =
+      TextEditingController();
 
   @override
   Widget build(BuildContext context) {
@@ -32,13 +35,8 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                'Вход',
-                style: AppTheme.titleStyle, // Используем наш белый стиль
-              ),
+              Text('Вход', style: AppTheme.titleStyle),
               const SizedBox(height: 40),
-
-              // Поле для ввода Email
               TextField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
@@ -53,8 +51,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-
-              // Поле для ввода Пароля
               TextField(
                 controller: _passwordController,
                 obscureText: true,
@@ -69,32 +65,30 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 40),
-
-              // Кнопка "Войти"
               CustomButton(
                 text: 'Войти',
-                onPressed: () async {
+                onPressed: () {
                   final email = _emailController.text.trim();
                   final password = _passwordController.text.trim();
 
-                  // Проверяем, совпадают ли данные с сохраненными
-                  final isValid = await AuthService.checkLogin(email, password);
-
-                  if (isValid) {
-                    // Если всё верно, пускаем дальше
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Вход выполнен!')),
-                      );
-                      // TODO: Здесь позже мы сделаем переход на экран с персонажами
-                    }
+                  // ПРОСТАЯ ПРОВЕРКА ИЗ ПАМЯТИ
+                  if (email == AuthMemory.userEmail &&
+                      password == AuthMemory.userPassword) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Вход выполнен!')),
+                    );
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const HomeScreen(),
+                      ),
+                    );
                   } else {
-                    // Если пароль неверный
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Неверный email или пароль!')),
-                      );
-                    }
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Неверный email или пароль!'),
+                      ),
+                    );
                   }
                 },
               ),

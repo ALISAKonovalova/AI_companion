@@ -1,12 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
-import '../services/auth_service.dart';
+import '../auth_memory.dart'; // <-- Импортируем нашу память
 import 'create_character_screen.dart';
-import 'chat_screen.dart'; // <-- Импортируем наш новый ChatArea
+import 'chat_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,38 +16,13 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   List<Map<String, String>> _characters = [];
-  // Переменная: какого персонажа мы сейчас открыли (null = никого)
   Map<String, String>? _selectedCharacter;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadCharacters();
-  }
-
-  Future<void> _loadCharacters() async {
-    final prefs = await SharedPreferences.getInstance();
-    final data = prefs.getString('characters');
-    if (data != null) {
-      setState(() {
-        _characters = List<Map<String, String>>.from(
-          jsonDecode(data).map((x) => Map<String, String>.from(x)),
-        );
-      });
-    }
-  }
-
-  Future<void> _saveCharacters() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('characters', jsonEncode(_characters));
-  }
-
-  void _logout(BuildContext context) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
-    if (context.mounted) {
-      Navigator.pushReplacementNamed(context, '/');
-    }
+  // Функция выхода (просто очищаем память и идем на главный экран)
+  void _logout(BuildContext context) {
+    AuthMemory.userEmail = null;
+    AuthMemory.userPassword = null;
+    Navigator.pushReplacementNamed(context, '/');
   }
 
   void _createCharacter() async {
@@ -63,20 +37,18 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _characters.add(Map<String, String>.from(newChar));
       });
-      _saveCharacters();
     }
   }
 
+  // ИСПРАВЛЕНО: удаляем без ошибки
   void _deleteCharacter(int index) {
     setState(() {
-      _characters.removeAt(index);
-      // Если удалили того, с кем сейчас общаемся — закрываем чат
       if (_selectedCharacter != null &&
           _selectedCharacter == _characters[index]) {
         _selectedCharacter = null;
       }
+      _characters.removeAt(index);
     });
-    _saveCharacters();
   }
 
   @override
@@ -104,28 +76,17 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 children: [
                   const SizedBox(height: 40),
-                  FutureBuilder<String?>(
-                    future: AuthService.getUserEmail(),
-                    builder: (context, snapshot) {
-                      return ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: AppTheme.primaryColor,
-                          child: Icon(
-                            Icons.person,
-                            color: Colors.white,
-                          ),
-                        ),
-                        title: const Text(
-                          'Мой профиль',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        subtitle: Text(
-                          snapshot.data ?? 'user@mail.ru',
-                        ),
-                      );
-                    },
+                  // ПОЧТА ИЗ ПАМЯТИ
+                  ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: AppTheme.primaryColor,
+                      child: Icon(Icons.person, color: Colors.white),
+                    ),
+                    title: const Text(
+                      'Мой профиль',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(AuthMemory.userEmail ?? 'Гость'),
                   ),
                   const Divider(color: Colors.white54),
                   ListTile(
@@ -148,10 +109,8 @@ class _HomeScreenState extends State<HomeScreen> {
           // --- ПРАВАЯ ЧАСТЬ ---
           Expanded(
             child: _selectedCharacter != null
-                // Если выбран персонаж, показываем чат
                 ? Column(
                     children: [
-                      // Кнопка "Назад к персонажам" (чтобы не застрять в чате)
                       Align(
                         alignment: Alignment.topLeft,
                         child: Padding(
@@ -171,7 +130,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      // Сам чат
                       Expanded(
                         child: ChatArea(
                           character: _selectedCharacter!,
@@ -179,7 +137,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ],
                   )
-                // Если персонаж не выбран, показываем сетку
                 : _characters.isEmpty
                 ? const Center(
                     child: Text(
@@ -205,7 +162,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       itemBuilder: (context, index) {
                         final char = _characters[index];
                         return GestureDetector(
-                          // ВОТ ЗДЕСЬ МЫ ОТКРЫВАЕМ ЧАТ (просто меняем переменную)
                           onTap: () {
                             setState(() {
                               _selectedCharacter = char;

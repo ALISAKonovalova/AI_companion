@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/custom_button.dart';
+import 'home_screen.dart'; // Импорт главного экрана
+import '../auth_memory.dart'; // Импорт нашей "памяти"
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -12,7 +13,6 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  // Контроллеры нужны, чтобы забирать текст, который ввел пользователь
   final TextEditingController _emailController =
       TextEditingController();
   final TextEditingController _passwordController =
@@ -22,25 +22,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
-      // Кнопка "Назад" появляется автоматически, так как мы перешли с другого экрана
       appBar: AppBar(
         backgroundColor: AppTheme.backgroundColor,
-        elevation: 0, // Убирает тень под верхней панелью
+        elevation: 0,
         iconTheme: const IconThemeData(
           color: Color.fromARGB(221, 251, 250, 250),
-        ), // Цвет стрелочки "назад"
+        ),
       ),
       body: Center(
         child: SingleChildScrollView(
-          // Чтобы экран можно было прокрутить, если клавиатура перекроет поля
           padding: const EdgeInsets.all(24.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text('Регистрация', style: AppTheme.titleStyle),
               const SizedBox(height: 40),
-
-              // Поле для ввода почты
               TextField(
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
@@ -55,13 +51,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-
-              // Поле для ввода пароля
               TextField(
                 controller: _passwordController,
-                obscureText: true, // Скрывает символы пароля точками
+                obscureText: true,
+                keyboardType: TextInputType.number,
                 decoration: InputDecoration(
-                  labelText: 'Пароль',
+                  labelText: 'Пароль (6 цифр)',
                   filled: true,
                   fillColor: Colors.white,
                   border: OutlineInputBorder(
@@ -71,39 +66,49 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
               const SizedBox(height: 40),
-
-              // Наша красивая кнопка
               CustomButton(
                 text: 'Зарегистрироваться',
-                onPressed: () async {
+                onPressed: () {
                   final email = _emailController.text.trim();
                   final password = _passwordController.text.trim();
 
-                  // Проверка, что поля не пустые
-                  if (email.isEmpty || password.isEmpty) {
+                  // Проверка на пустоту и корректность
+                  if (email.isEmpty || !email.contains('@')) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('Заполните все поля!'),
+                        content: Text('Введите корректный Email!'),
+                      ),
+                    );
+                    return;
+                  }
+                  if (password.length != 6) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Пароль должен быть из 6 цифр!',
+                        ),
                       ),
                     );
                     return;
                   }
 
-                  // Сохраняем в память
-                  await AuthService.saveUser(email, password);
+                  // СОХРАНЯЕМ В ПАМЯТЬ ПРИЛОЖЕНИЯ
+                  AuthMemory.userEmail = email;
+                  AuthMemory.userPassword = password;
 
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Успешно зарегистрировано!'),
-                      ),
-                    );
-                    // Возвращаемся на главный экран
-                    Navigator.pushReplacementNamed(
-                      context,
-                      '/characters',
-                    );
-                  }
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Успешно зарегистрировано!'),
+                    ),
+                  );
+
+                  // Сразу переходим на главный экран
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const HomeScreen(),
+                    ),
+                  );
                 },
               ),
             ],
